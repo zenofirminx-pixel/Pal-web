@@ -56,3 +56,199 @@
   .ai-chat-messages{padding:15px 11px}
   .ai-input-wrap{margin:0 8px}
 }
+
+/* Pal AI — rendu Markdown */
+.pal-markdown {
+  width: 100%;
+  min-width: 0;
+  color: #d9e1eb;
+  font-size: 13px;
+  line-height: 1.75;
+  overflow-wrap: anywhere;
+}
+
+.pal-markdown p {
+  margin: 7px 0;
+  color: #d9e1eb;
+  font-size: 13px;
+  line-height: 1.75;
+  white-space: normal;
+}
+
+.pal-markdown h1,
+.pal-markdown h2,
+.pal-markdown h3,
+.pal-markdown h4 {
+  color: #fff;
+  line-height: 1.4;
+  margin: 18px 0 9px;
+}
+
+.pal-markdown ul,
+.pal-markdown ol {
+  padding-left: 23px;
+  margin: 9px 0;
+}
+
+.pal-markdown li {
+  padding-left: 3px;
+  margin: 4px 0;
+}
+
+.pal-markdown a {
+  color: #087BFF;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.pal-markdown blockquote {
+  margin: 12px 0;
+  padding: 8px 14px;
+  border-left: 3px solid #087BFF;
+  background: #0D1015;
+  color: #B8C0CC;
+  border-radius: 0 9px 9px 0;
+}
+
+.pal-markdown :not(pre) > code {
+  background: #172334;
+  color: #9dccff;
+  padding: 2px 6px;
+  border-radius: 5px;
+  font-family: monospace;
+  font-size: .9em;
+}
+
+.ai-code-block {
+  margin: 13px 0;
+  overflow: hidden;
+  border: 1px solid #1D2632;
+  border-radius: 11px;
+  background: #080C12;
+}
+
+.ai-code-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px;
+  background: #0D1015;
+  border-bottom: 1px solid #1D2632;
+  color: #8C929D;
+  font-size: 11px;
+}
+
+.ai-code-header button {
+  border: 1px solid #26364a;
+  border-radius: 6px;
+  padding: 5px 10px;
+  background: #111720;
+  color: #fff;
+  font-size: 11px;
+}
+
+.ai-code-header button:hover {
+  border-color: #087BFF;
+  color: #087BFF;
+}
+
+.ai-code-block pre {
+  margin: 0;
+  padding: 14px;
+  overflow-x: auto;
+  font: 12px/1.7 monospace;
+  tab-size: 2;
+}
+
+.ai-code-block pre code {
+  color: #d9e1eb;
+  font: inherit;
+  white-space: pre;
+}
+
+.pal-markdown .hljs-keyword,
+.pal-markdown .hljs-selector-tag,
+.pal-markdown .hljs-literal {
+  color: #70aaff;
+}
+
+.pal-markdown .hljs-string,
+.pal-markdown .hljs-attr {
+  color: #9dccff;
+}
+
+.pal-markdown .hljs-comment {
+  color: #8C929D;
+}
+
+.pal-markdown .hljs-number,
+.pal-markdown .hljs-built_in {
+  color: #b8c0cc;
+}
+
+.pal-markdown .hljs-title,
+.pal-markdown .hljs-function {
+  color: #fff;
+}
+
+.pal-markdown table {
+  display: block;
+  width: 100%;
+  overflow-x: auto;
+  border-collapse: collapse;
+  margin: 12px 0;
+  font-size: 12px;
+}
+
+.pal-markdown th,
+.pal-markdown td {
+  padding: 9px 12px;
+  border: 1px solid #263345;
+  text-align: left;
+}
+
+.pal-markdown th {
+  background: #0D1015;
+  color: #fff;
+}
+
+.pal-markdown tr:nth-child(even) {
+  background: #080C12;
+}
+
+.pal-markdown hr {
+  border: 0;
+  border-top: 1px solid #263345;
+  margin: 16px 0;
+}
+
+.pal-markdown .math-display {
+  overflow-x: auto;
+  padding: 12px 4px;
+  margin: 12px 0;
+  text-align: center;
+}
+
+.pal-markdown .katex-display {
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 5px 0;
+}
+
+.pal-markdown .katex {
+  color: #fff;
+  font-size: 1.05em;
+}
+
+.pal-markdown > :first-child {
+  margin-top: 6px;
+}
+
+.pal-markdown > :last-child {
+  margin-bottom: 4px;
+}
+
+.ai-user .pal-markdown {
+  color: #fff;
+}
