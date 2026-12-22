@@ -6,8 +6,7 @@ import {
   Plus, Search, Send, Settings, ShieldCheck, Sparkles, UserRound, UserRoundPlus,
   Users, X, RefreshCw, Trash2, Copy, ExternalLink, LockKeyhole, Eye, EyeOff, Download, Smartphone
 } from 'lucide-react';
-import { api, authApi, profileApi, socialApi, assistantApi, securityApi, imageSource, imageToBase64 } from './api';
-import PalMarkdown from './PalMarkdown';
+import { authApi, profileApi, socialApi, securityApi, imageSource, imageToBase64 } from './api';
 import { LANGUAGES, getLanguage, setLanguage as persistLanguage, t } from './i18n';
 
 const BLUE = '#087BFF';
@@ -122,7 +121,8 @@ function App() {
   const [publicHandle, setPublicHandle] = useState('');
   const [profileRefresh, setProfileRefresh] = useState(0);
   const [language, setLanguage] = useState(getLanguage);
-  const changeLanguage = (value) => setLanguage(persistLanguage(value));
+  useEffect(() => { document.documentElement.lang = language; document.documentElement.dir = language === 'ar' ? 'rtl' : 'ltr'; }, [language]);
+  const changeLanguage = (value) => { const next = persistLanguage(value); setLanguage(next); document.documentElement.lang = next; document.documentElement.dir = next === 'ar' ? 'rtl' : 'ltr'; };
   const clearNotice = () => setNotice(null);
   const notify = useCallback((text, type='info') => { setNotice({ text, type }); window.clearTimeout(notify.timer); notify.timer = window.setTimeout(()=>setNotice(null), 6500); }, []);
 
@@ -187,23 +187,21 @@ function App() {
   const displayUser = profile ? { ...user, ...profile } : user;
   const navItems = [
     { id:'home', label:'Accueil', icon:Home }, { id:'search', label:'Recherche', icon:Search },
-    { id:'ai', label:'Pal AI', icon:Sparkles }, { id:'notifications', label:'Notifications', icon:Bell },
-    { id:'messages', label:'Messages', icon:MessageCircle }
+    { id:'notifications', label:'Notifications', icon:Bell }, { id:'messages', label:'Messages', icon:MessageCircle }
   ];
   return <div className="app-shell">
     <aside className={`sidebar ${mobileNav?'sidebar-open':''}`}><div className="sidebar-top"><Brand/><button className="icon-button mobile-close" onClick={()=>setMobileNav(false)}><X/></button></div>
       <div className="sidebar-profile" onClick={()=>go('settings')}><Avatar user={displayUser} size="lg"/><div className="user-meta"><b>{fullName(displayUser)}</b><span>{usernameLabel(displayUser)}</span></div><ChevronDown size={16}/></div>
-      <nav className="side-nav">{navItems.map(item=><button key={item.id} className={view===item.id?'active':''} onClick={()=>go(item.id)}><item.icon size={19}/><span>{item.label}</span>{item.id==='ai'&&<i className="nav-new">AI</i>}</button>)}</nav>
-      <div className="sidebar-bottom"><div className="sidebar-promo"><div className="promo-icon"><Sparkles size={18}/></div><b>Un univers à découvrir</b><p>Partage tes idées et reste connecté avec ta communauté.</p><button onClick={()=>go('ai')}>Découvrir Pal AI <ArrowRight size={14}/></button></div><button className="side-settings" onClick={()=>go('settings')}><Settings size={18}/> Paramètres</button><div className="sidebar-foot">PAL · DRC — USA</div></div>
+      <nav className="side-nav">{navItems.map(item=><button key={item.id} className={view===item.id?'active':''} onClick={()=>go(item.id)}><item.icon size={19}/><span>{item.label}</span></button>)}</nav>
+      <div className="sidebar-bottom"><div className="sidebar-promo"><div className="promo-icon"><Users size={18}/></div><b>Un univers à découvrir</b><p>Partage tes idées et reste connecté avec ta communauté.</p></div><button className="side-settings" onClick={()=>go('settings')}><Settings size={18}/> Paramètres</button><div className="sidebar-foot">PAL · DRC — USA</div></div>
     </aside>
     {mobileNav && <button className="nav-scrim" onClick={()=>setMobileNav(false)} aria-label="Fermer le menu"/>}
-    <main className="main-area"><header className="topbar"><button className="icon-button mobile-menu" onClick={()=>setMobileNav(true)}><Menu/></button><div className="topbar-title"><span className="topbar-kicker">PAL MESSENGER</span><b>{view==='home'?'Ton fil d’actualité':view==='search'?'Découvrir':view==='messages'?'Messages':view==='notifications'?'Notifications':view==='ai'?'Pal AI':view==='settings'?'Paramètres':'Profil'}</b></div><div className="topbar-actions"><label className="language-picker" aria-label="Language"><Languages size={15}/><select value={language} onChange={e=>changeLanguage(e.target.value)}>{LANGUAGES.map(([code,label])=><option key={code} value={code}>{label}</option>)}</select></label><button className="icon-button" title="Recherche" onClick={()=>go('search')}><Search size={19}/></button><button className="icon-button" title="Notifications" onClick={()=>go('notifications')}><Bell size={19}/></button><Avatar user={displayUser} size="sm" onClick={()=>go('settings')}/></div></header>
+    <main className="main-area"><header className="topbar"><button className="icon-button mobile-menu" onClick={()=>setMobileNav(true)}><Menu/></button><div className="topbar-title"><span className="topbar-kicker">PAL MESSENGER</span><b>{view==='home'?'Ton fil d’actualité':view==='search'?'Découvrir':view==='messages'?'Messages':view==='notifications'?'Notifications':view==='settings'?'Paramètres':'Profil'}</b></div><div className="topbar-actions"><label className="language-picker" aria-label="Language"><Languages size={15}/><select value={language} onChange={e=>changeLanguage(e.target.value)}>{LANGUAGES.map(([code,label])=><option key={code} value={code}>{label}</option>)}</select></label><button className="icon-button" title="Recherche" onClick={()=>go('search')}><Search size={19}/></button><button className="icon-button" title="Notifications" onClick={()=>go('notifications')}><Bell size={19}/></button><Avatar user={displayUser} size="sm" onClick={()=>go('settings')}/></div></header>
       <div className="page-wrap"><Notice notice={notice} clear={clearNotice}/>
         {view==='home'&&<FeedView user={displayUser} notify={notify} openProfile={openProfile} go={go}/>}
         {view==='search'&&<SearchView notify={notify} openProfile={openProfile} openChat={u=>{setActiveChat(u);setView('messages');}}/>}
         {view==='messages'&&<MessagesView language={language} />}
         {view==='notifications'&&<NotificationsView notify={notify} openProfile={openProfile} go={go}/>}
-        {view==='ai'&&<AiView profile={profile} notify={notify}/>}
         {view==='profile'&&<PublicProfileView target={selectedUser} notify={notify} openProfile={openProfile} openChat={u=>{setActiveChat(u);setView('messages');}} currentUser={displayUser} go={go}/>}
         {view==='settings'&&<SettingsView section={settingsSection} setSection={setSettingsSection} profile={displayUser} setProfile={setProfile} refreshProfile={refreshProfile} notify={notify} logout={logout} go={go} onAvatarUpdated={()=>setProfileRefresh(v=>v+1)}/>}
       </div>
@@ -225,7 +223,7 @@ function FeedView({ user, notify, openProfile, go }) {
     <div className="composer card" id="post-composer"><div className="composer-top"><Avatar user={user} size="md"/><button className="composer-prompt" onClick={()=>document.getElementById('post-text')?.focus()}>Quoi de neuf, {user.firstName||'Pal'} ?</button></div><textarea id="post-text" rows="3" value={text} onChange={e=>setText(e.target.value)} placeholder="Partage une pensée avec ta communauté…"/><div className="composer-bottom">{photo&&<div className="attached-preview"><img src={imageSource(photo.data,photo.mime)} alt="Aperçu"/><button onClick={()=>setPhoto(null)}><X size={14}/></button></div>}<div className="composer-tools"><button className="tool-button" onClick={()=>fileRef.current?.click()}><ImageIcon size={18}/> Photo</button><input ref={fileRef} hidden type="file" accept="image/*" onChange={choosePhoto}/><span className="muted">Partage avec respect.</span><button className="btn btn-primary" disabled={posting||(!text.trim()&&!photo)} onClick={publish}>{posting?'Publication…':'Publier'} <Send size={15}/></button></div></div></div>
     <div className="feed-section-title"><b>Publications récentes</b><button className="icon-button" onClick={load} title="Actualiser"><RefreshCw size={17}/></button></div>
     {loading?<div className="loading-inline"><div className="spinner"/>Chargement du fil…</div>:posts.length===0?<EmptyState icon={Users} title="Ton fil commence ici" text="Quand ta communauté publiera, ses moments apparaîtront ici."/>:posts.map(post=><PostCard key={post.id} post={post} user={user} notify={notify} openProfile={openProfile} refresh={load}/>)}
-    </section><aside className="right-rail"><div className="rail-card"><span className="eyebrow">TON ESPACE</span><div className="rail-user"><Avatar user={user} size="lg"/><div><b>{fullName(user)}</b><span>{usernameLabel(user)}</span></div></div><button className="rail-link" onClick={()=>go('settings')}>Gérer mon profil <ArrowRight size={15}/></button></div><div className="rail-card rail-ai"><div className="ai-orb"><Sparkles size={20}/></div><span className="eyebrow">ASSISTANT INTELLIGENT</span><h3>Une idée ? Parlons-en.</h3><p>Découvre Pal AI, ton assistant intégré à Pal Messenger.</p><button className="btn btn-primary btn-wide" onClick={()=>go('ai')}>Ouvrir Pal AI <ArrowRight size={15}/></button></div><div className="rail-note">Pal Messenger <span>•</span> DRC — USA<br/>Un réseau, une communauté, un univers.</div></aside>
+    </section><aside className="right-rail"><div className="rail-card"><span className="eyebrow">TON ESPACE</span><div className="rail-user"><Avatar user={user} size="lg"/><div><b>{fullName(user)}</b><span>{usernameLabel(user)}</span></div></div><button className="rail-link" onClick={()=>go('settings')}>Gérer mon profil <ArrowRight size={15}/></button></div><div className="rail-note">Pal Messenger <span>•</span> DRC — USA<br/>Un réseau, une communauté, un univers.</div></aside>
   </div>;
 }
 
@@ -287,14 +285,6 @@ function NotificationsView({notify,openProfile,go}) {
   const actor=n=>n.actor||n.user||{uid:n.actorUid,username:n.actorUsername,firstName:n.actorName};
   const label=n=>({like:'a aimé ta publication.',comment:'a commenté ta publication.',friend_request:'t’a envoyé une demande d’amitié.',friend_accepted:'a accepté ta demande d’amitié.',message:'t’a envoyé un message.',story:'a publié une story.'}[n.type]||'a interagi avec toi sur Pal.');
   return <section className="content-narrow"><PageHeading eyebrow="TON ACTIVITÉ" title="Notifications" subtitle="Ne manque rien de ce qui se passe dans ta communauté." action={<button className="icon-button" onClick={load}><RefreshCw size={18}/></button>}/>{loading?<div className="loading-inline"><div className="spinner"/>Chargement…</div>:items.length===0?<EmptyState icon={Bell} title="Tout est calme" text="Tes nouvelles interactions apparaîtront ici."/>:<div className="notification-list card">{items.map((n,i)=>{const a=actor(n);return <button key={n.id||i} className={`notification-item ${n.read?'':'unread'}`} onClick={()=>{mark(n);if(a.uid)openProfile(a);else if(n.type==='message')go('messages');}}><Avatar user={a} size="md"/><div className="notification-copy"><p><b>{fullName(a)}</b> {label(n)}</p><small>{dateLabel(n.createdAt)}</small></div>{!n.read&&<i className="unread-dot"/>}</button>;})}</div>}</section>;
-}
-
-function AiView({profile,notify}) {
-  const [messages,setMessages]=useState([{role:'assistant',content:'Bonjour ! Je suis Pal AI. Comment puis-je t’aider aujourd’hui ?'}]);const [input,setInput]=useState('');const [loading,setLoading]=useState(true);const [sending,setSending]=useState(false);const bottom=useRef(null);
-  useEffect(()=>{(async()=>{try{const r=await assistantApi.history();const d=r.data||r.result||r;const arr=getArray(d,'messages');if(arr.length)setMessages(arr.filter(x=>['user','assistant'].includes(x.role)).map(x=>({role:x.role,content:x.content})));}catch(e){/* history is optional */}finally{setLoading(false);}})();},[]);
-  useEffect(()=>{bottom.current?.scrollIntoView({behavior:'smooth'});},[messages]);
-  const send=async()=>{const value=input.trim();if(!value||sending)return;const next=[...messages,{role:'user',content:value}];setMessages(next);setInput('');setSending(true);try{const r=await assistantApi.send(value,profile?.language||'en',next.slice(-12));const d=r.data||r.result||r;const reply=d.reply||r.reply;if(!reply)throw new Error('Le serveur n’a retourné aucune réponse.');setMessages(p=>[...p,{role:'assistant',content:reply}]);}catch(e){notify(e.message,'error');setMessages(p=>[...p,{role:'assistant',content:'Je n’ai pas pu répondre pour le moment. Réessaie dans un instant.'}]);}finally{setSending(false);}};
-  return <section className="ai-page"><div className="ai-heading"><div className="ai-mark"><Sparkles size={24}/></div><div><span className="eyebrow">L’ASSISTANT DE PAL</span><h1>Pal AI</h1><p>Un assistant intelligent, directement dans ton univers Pal.</p></div><span className="ai-status"><i/> En ligne</span></div><div className="ai-chat card"><div className="ai-chat-messages">{loading&&<div className="loading-inline"><div className="spinner"/>Chargement de l’historique…</div>}{messages.map((m,i)=><div key={i} className={`ai-message ${m.role==='user'?'ai-user':''}`}><div className="ai-message-avatar">{m.role==='user'?<UserRound size={16}/>:<Sparkles size={16}/>}</div><div className="ai-message-content"><small>{m.role==='user'?'Toi':'Pal AI'}</small>{m.role === 'assistant' ? <PalMarkdown content={m.content} /> : <p>{m.content}</p>}</div></div>)}{sending&&<div className="ai-message"><div className="ai-message-avatar"><Sparkles size={16}/></div><div className="typing"><i/><i/><i/></div></div>}<div ref={bottom}/></div><div className="ai-input-wrap"><textarea rows="1" value={input} onChange={e=>setInput(e.target.value)} placeholder="Écris ton message à Pal AI…" onKeyDown={e=>e.key==='Enter'&&!e.shiftKey&&(e.preventDefault(),send())}/><button className="send-button" onClick={send} disabled={sending||!input.trim()}><Send size={18}/></button></div><div className="ai-disclaimer">Pal AI peut parfois se tromper. Vérifie les informations importantes.</div></div></section>;
 }
 
 function PublicProfileView({target,notify,openProfile,openChat,currentUser,go}) {

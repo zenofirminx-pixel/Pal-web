@@ -4,7 +4,7 @@ export const LANGUAGES = [
   ['ja', '日本語'], ['ru', 'Русский']
 ];
 
-// Local strings used by the language selector and the new chat access screen.
+// Translations currently cover the web messaging hand-off screen.
 const messages = {
   en: { chatEyebrow:'PAL MESSENGER FOR ANDROID', chatTitle:'Continue your conversations in the app.', chatBody:'The web version does not provide chat access. Use Pal Messenger on your Android device for the complete messaging experience.', download:'Download Pal Messenger', open:'I already have the app — Open it', fallback:'If the app is not installed, the open button will redirect you to the download.', language:'Language' },
   fr: { chatEyebrow:'PAL MESSENGER POUR ANDROID', chatTitle:'Poursuis tes conversations dans l’application.', chatBody:'La version web ne donne pas accès aux discussions. Utilise Pal Messenger sur Android pour profiter de toute la messagerie.', download:'Télécharger Pal Messenger', open:'J’ai déjà l’application — Ouvrir', fallback:'Si l’application n’est pas installée, le bouton Ouvrir te redirigera vers le téléchargement.', language:'Langue' },

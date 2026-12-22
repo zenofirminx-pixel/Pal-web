@@ -1,0 +1,6 @@
+Pal-web corrective regeneration
+- Removed the Pal AI screen, navigation entry, home promotion, and assistant API usage from the web interface.
+- Kept the Android messaging hand-off screen and its existing 10-language text dictionary.
+- Repaired the malformed duplicate CSS selector opener that could invalidate subsequent stylesheet rules.
+- Preserved feed, search, profiles, notifications, settings, favorites, security, and profile sharing source files.
+Validation note: dependency installation timed out in this environment, so a Vite production build could not be executed here. The existing language dictionary still translates the messaging hand-off screen only; it does not yet translate every screen globally.
