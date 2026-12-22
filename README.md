@@ -1,49 +1,71 @@
 # Pal Messenger Web
 
-Pal Messenger Web is the responsive browser companion to the Pal Messenger Android application. The interface source language is English, with a local language catalog for English, French, Spanish, Portuguese, Arabic, Chinese, German, Kiswahili, Japanese, and Russian.
+Version web de Pal Messenger, reconstruite à partir de l'application Android fournie dans `Pal-Messenger-Android.zip`.
 
-## Technology
+## Technologies
 
-- React 18 and Vite 6
-- JavaScript and JSX
-- Lucide React icons
-- Local client-side language resources (no translation API required for the language selector)
-- Existing Pal backend API
+- React 18
+- Vite 6
+- JavaScript / JSX
+- Lucide React
+- CSS responsive
 
-## Local development
+## Backend existant
+
+Par défaut, les appels `/api/*` sont relayés vers le backend existant `https://backend-two-teal-20.vercel.app` par le proxy Vite en local et par une règle Vercel en production. Le navigateur appelle ainsi le même domaine que l'interface, ce qui évite de dépendre de cookies tiers entre deux domaines Vercel.
+
+Pour utiliser une autre API directement, copier `.env.example` vers `.env` et définir `VITE_API_BASE_URL`.
+
+L'application réutilise les routes présentes dans les repositories Android :
+
+- Authentification : `/api/auth/*`
+- Profil : `/api/profile`, `/api/profile/avatar`
+- Réseau social : `/api/social/*`
+- Pal AI : `/api/assistant/*`
+- Traduction : `/api/translation/translate` (route disponible dans le backend Android, pas encore exposée comme écran web)
+
+Les requêtes utilisent `credentials: 'include'`, le cookie de session et le jeton CSRF récupéré via `/api/auth/csrf`. Le proxy conserve les appels API sur le domaine de la version web. Le backend doit néanmoins accepter l'origine publique du site dans sa politique de sécurité et fournir les cookies de session avec des attributs compatibles avec le domaine public.
+
+## Démarrer en local
 
 ```bash
 npm install
 npm run dev
 ```
 
-Create a production build with:
+## Vérifier et construire
 
 ```bash
 npm run build
 npm run preview
 ```
 
-## Backend
+Le projet est configuré pour Vercel avec un fallback SPA afin que les liens de profils fonctionnent lors d'un accès direct.
 
-The Vite development proxy and Vercel rewrite forward `/api/*` requests to the existing Pal backend at `https://backend-two-teal-20.vercel.app`. Set `VITE_API_BASE_URL` in a local `.env` file only when a direct API base URL is required. Never commit environment secrets.
+## Liens de profil
 
-The web client uses the existing authentication, profile, social, assistant, and security API routes. Requests include credentials and use the backend CSRF token flow.
+Un profil peut être partagé avec cette forme :
 
-## Language selection
+`https://votre-domaine/Pal.@nomutilisateur`
 
-The language picker is available in the application header. The selected language is stored locally in `localStorage` under `pal-web-language`. The local catalog currently provides the ten supported language identifiers and localized strings for the native chat hand-off screen. Other existing screens retain their current copy pending full screen-by-screen localization.
+Le chemin est résolu par l'application web et le profil est recherché à partir du nom d'utilisateur via la route de recherche existante. L'accès au profil nécessite actuellement une session valide, comme dans l'application Android dont les routes sociales sont authentifiées.
 
-## Messaging hand-off
+## Fonctionnalités présentes
 
-The web Messages screen is intentionally gated. It provides an APK download action and an Android intent link to open the installed app. Browsers do not expose a reliable universal API to determine whether an Android app is installed, so both actions remain visible; the intent's browser fallback points to the APK download endpoint.
+- Connexion, inscription, vérification de compte et étape 2FA à la connexion.
+- Fil d'actualité, publication texte/photo, likes, commentaires, favoris.
+- Stories photo et lecture des stories (expiration gérée par le backend).
+- Recherche de personnes, profils publics, demandes d'amitié et ouverture de conversations.
+- Messagerie texte et photo avec actualisation périodique.
+- Notifications.
+- Pal AI avec historique.
+- Paramètres de profil, photo, langue, favoris et authentification à deux facteurs.
+- Interface responsive avec navigation mobile.
 
-APK download endpoint: `https://pal-chip.vercel.app/api/download`.
+## Limites à connaître avant le déploiement
 
-## Profile links and sharing
-
-Profile URLs are built with the URL API and a normalized username, using the format `/Pl.@username`. Share actions use the Web Share API when available and fall back to copying the canonical profile URL. A missing username is handled with a clear error instead of generating an invalid URL.
-
-## Deployment notes
-
-The Vercel configuration keeps SPA route fallback enabled. The backend must allow the deployed web origin and issue session cookies compatible with the browser's domain and security requirements. Test authentication, CSRF, profile sharing, and API responses on the deployed domain before release.
+- Le dépôt Android ne contient pas le code du backend. Les routes et payloads ont été repris des repositories Android fournis ; les réponses serveur doivent être testées en environnement réel.
+- Le backend doit autoriser le domaine web dans sa configuration CORS et permettre les cookies cross-origin (`credentials`). Si le navigateur bloque le cookie, la connexion web ne pourra pas persister même si la connexion Android continue de fonctionner.
+- Le proxy Vercel réduit les problèmes de cookies cross-site. Il faut tout de même valider que les en-têtes `Set-Cookie` émis par le backend sont acceptés après réécriture et que la politique d'origine/CSRF du backend accepte le domaine web.
+- Les profils partagés sont résolus après authentification, car la route de recherche utilisée dans l'application Android est protégée.
+- Les appels à l'API sont centralisés dans `src/api.js` pour faciliter les ajustements sans disperser les routes.

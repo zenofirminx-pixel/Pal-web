@@ -88,6 +88,10 @@ export const socialApi = {
   translate: (text, targetLanguage) => api('/api/translation/translate', { method: 'POST', body: JSON.stringify({ text, targetLanguage }) })
 };
 
+export const assistantApi = {
+  history: () => api('/api/assistant/history'),
+  send: (message, language = 'fr', history = []) => api('/api/assistant/chat', { method: 'POST', body: JSON.stringify({ message, history, language }) })
+};
 
 export const securityApi = {
   setup: (currentPassword) => api('/api/auth/2fa/setup', { method: 'POST', body: JSON.stringify({ currentPassword }) }),
