@@ -252,3 +252,16 @@
 .ai-user .pal-markdown {
   color: #fff;
 }
+
+/* Native app hand-off for the web chat route. */
+.language-picker{display:flex;align-items:center;gap:6px;padding:0 9px;height:36px;border:1px solid #263345;border-radius:10px;color:#8C929D;background:#0D1015}
+.language-picker select{max-width:118px;border:0;outline:0;color:#fff;background:transparent;font:inherit;font-size:12px;cursor:pointer}
+.language-picker option{background:#0D1015;color:#fff}
+.chat-app-gate{min-height:calc(100vh - 150px);display:grid;place-items:center;padding:30px 0}
+.chat-gate-card{width:min(100%,650px);padding:clamp(28px,6vw,56px);text-align:center;display:flex;align-items:center;flex-direction:column}
+.chat-gate-icon{width:76px;height:76px;display:grid;place-items:center;border-radius:24px;background:rgba(8,123,255,.13);color:#087BFF;margin-bottom:24px}
+.chat-gate-card h1{max-width:520px;margin:12px 0;font-size:clamp(28px,5vw,42px);line-height:1.12;letter-spacing:-1.5px}
+.chat-gate-card>p{max-width:480px;color:#8C929D;line-height:1.7;margin:8px 0 26px}
+.chat-gate-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:12px}
+.chat-gate-card>small{color:#8C929D;margin-top:20px;line-height:1.5}
+@media(max-width:560px){.language-picker{padding:0 6px}.language-picker select{max-width:76px}.chat-gate-actions{width:100%;flex-direction:column}.chat-gate-actions .btn{justify-content:center;width:100%}}

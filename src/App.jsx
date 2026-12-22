@@ -4,10 +4,11 @@ import {
   ChevronDown, CircleHelp, Compass, Ellipsis, Heart, Home, Image as ImageIcon,
   Languages, LogOut, Menu, MessageCircle, MessageSquare, MoreHorizontal,
   Plus, Search, Send, Settings, ShieldCheck, Sparkles, UserRound, UserRoundPlus,
-  Users, X, RefreshCw, Trash2, Copy, ExternalLink, LockKeyhole, Eye, EyeOff
+  Users, X, RefreshCw, Trash2, Copy, ExternalLink, LockKeyhole, Eye, EyeOff, Download, Smartphone
 } from 'lucide-react';
 import { api, authApi, profileApi, socialApi, assistantApi, securityApi, imageSource, imageToBase64 } from './api';
 import PalMarkdown from './PalMarkdown';
+import { LANGUAGES, getLanguage, setLanguage as persistLanguage, t } from './i18n';
 
 const BLUE = '#087BFF';
 const initials = (u = {}) => `${u.firstName?.[0] || ''}${u.lastName?.[0] || ''}`.toUpperCase() || (u.username?.[0] || 'P').toUpperCase();
@@ -38,6 +39,13 @@ const copyText = async (value) => {
   return false;
 };
 
+const buildProfileUrl = (username) => {
+  const handle = String(username || '').trim().replace(/^@+/, '');
+  if (!handle) return '';
+  const url = new URL(window.location.origin);
+  url.pathname = `/Pl.@${encodeURIComponent(handle)}`;
+  return url.toString();
+};
 
 function Avatar({ user, size = 'md', onClick }) {
   const src = imageSource(user?.photoURL || user?.avatar || user?.photoData);
@@ -113,6 +121,8 @@ function App() {
   const [settingsSection, setSettingsSection] = useState('main');
   const [publicHandle, setPublicHandle] = useState('');
   const [profileRefresh, setProfileRefresh] = useState(0);
+  const [language, setLanguage] = useState(getLanguage);
+  const changeLanguage = (value) => setLanguage(persistLanguage(value));
   const clearNotice = () => setNotice(null);
   const notify = useCallback((text, type='info') => { setNotice({ text, type }); window.clearTimeout(notify.timer); notify.timer = window.setTimeout(()=>setNotice(null), 6500); }, []);
 
@@ -187,11 +197,11 @@ function App() {
       <div className="sidebar-bottom"><div className="sidebar-promo"><div className="promo-icon"><Sparkles size={18}/></div><b>Un univers à découvrir</b><p>Partage tes idées et reste connecté avec ta communauté.</p><button onClick={()=>go('ai')}>Découvrir Pal AI <ArrowRight size={14}/></button></div><button className="side-settings" onClick={()=>go('settings')}><Settings size={18}/> Paramètres</button><div className="sidebar-foot">PAL · DRC — USA</div></div>
     </aside>
     {mobileNav && <button className="nav-scrim" onClick={()=>setMobileNav(false)} aria-label="Fermer le menu"/>}
-    <main className="main-area"><header className="topbar"><button className="icon-button mobile-menu" onClick={()=>setMobileNav(true)}><Menu/></button><div className="topbar-title"><span className="topbar-kicker">PAL MESSENGER</span><b>{view==='home'?'Ton fil d’actualité':view==='search'?'Découvrir':view==='messages'?'Messages':view==='notifications'?'Notifications':view==='ai'?'Pal AI':view==='settings'?'Paramètres':'Profil'}</b></div><div className="topbar-actions"><button className="icon-button" title="Recherche" onClick={()=>go('search')}><Search size={19}/></button><button className="icon-button" title="Notifications" onClick={()=>go('notifications')}><Bell size={19}/></button><Avatar user={displayUser} size="sm" onClick={()=>go('settings')}/></div></header>
+    <main className="main-area"><header className="topbar"><button className="icon-button mobile-menu" onClick={()=>setMobileNav(true)}><Menu/></button><div className="topbar-title"><span className="topbar-kicker">PAL MESSENGER</span><b>{view==='home'?'Ton fil d’actualité':view==='search'?'Découvrir':view==='messages'?'Messages':view==='notifications'?'Notifications':view==='ai'?'Pal AI':view==='settings'?'Paramètres':'Profil'}</b></div><div className="topbar-actions"><label className="language-picker" aria-label="Language"><Languages size={15}/><select value={language} onChange={e=>changeLanguage(e.target.value)}>{LANGUAGES.map(([code,label])=><option key={code} value={code}>{label}</option>)}</select></label><button className="icon-button" title="Recherche" onClick={()=>go('search')}><Search size={19}/></button><button className="icon-button" title="Notifications" onClick={()=>go('notifications')}><Bell size={19}/></button><Avatar user={displayUser} size="sm" onClick={()=>go('settings')}/></div></header>
       <div className="page-wrap"><Notice notice={notice} clear={clearNotice}/>
         {view==='home'&&<FeedView user={displayUser} notify={notify} openProfile={openProfile} go={go}/>}
         {view==='search'&&<SearchView notify={notify} openProfile={openProfile} openChat={u=>{setActiveChat(u);setView('messages');}}/>}
-        {view==='messages'&&<MessagesView user={displayUser} initialChat={activeChat} clearInitial={()=>setActiveChat(null)} notify={notify} openProfile={openProfile} go={go}/>}
+        {view==='messages'&&<MessagesView language={language} />}
         {view==='notifications'&&<NotificationsView notify={notify} openProfile={openProfile} go={go}/>}
         {view==='ai'&&<AiView profile={profile} notify={notify}/>}
         {view==='profile'&&<PublicProfileView target={selectedUser} notify={notify} openProfile={openProfile} openChat={u=>{setActiveChat(u);setView('messages');}} currentUser={displayUser} go={go}/>}
@@ -225,7 +235,7 @@ function PostCard({post,user,notify,openProfile,refresh}) {
   const toggleSave=async()=>{const old=saved;setSaved(!old);try{const r=await socialApi.favorite(post.id);if(typeof r.favorited==='boolean')setSaved(r.favorited);else if(typeof r.favoritedByMe==='boolean')setSaved(r.favoritedByMe);notify(old?'Retiré des favoris.':'Ajouté aux favoris.','success');}catch(e){setSaved(old);notify(e.message,'error');}};
   const loadComments=async()=>{try{const r=await socialApi.comments(post.id);const d=r.data||r.result||r;setComments(getArray(d,'comments'));}catch(e){notify(e.message,'error');}};
   const sendComment=async()=>{if(!comment.trim())return;setSending(true);try{await socialApi.addComment(post.id,comment.trim());setComment('');await loadComments();notify('Commentaire publié.','success');}catch(e){notify(e.message,'error');}finally{setSending(false);}};
-  const share=async()=>{const handle=String(author.username||'').trim().replace(/^@+/, '');if(!handle){notify('Nom d’utilisateur indisponible.','error');return;}const url=`${location.origin}/Pl.@${encodeURIComponent(handle)}`;const content=`Publication de ${fullName(author)} sur Pal : ${post.text||''}\n${url}`;try{if(navigator.share)await navigator.share({title:'Pal Messenger',text:content,url});else{const copied=await copyText(content);notify(copied?'Lien copié.':'Copie le lien affiché.','info');}}catch{/* user cancelled */}};
+  const share=async()=>{const url=buildProfileUrl(author.username);if(!url){notify('This profile has no shareable username.','error');return;}try{if(navigator.share){await navigator.share({title:'Pal Messenger',text:`${fullName(author)} on Pal Messenger`,url});return;}const copied=await copyText(url);notify(copied?'Profile link copied.':'Copy the link shown.','info');}catch(err){if(err?.name==='AbortError')return;const copied=await copyText(url);notify(copied?'Profile link copied.':'Unable to share automatically. Copy the link shown.','info');}};
   const remove=async()=>{if(!window.confirm('Supprimer cette publication ?'))return;try{await socialApi.deletePost(post.id);notify('Publication supprimée.','success');refresh();}catch(e){notify(e.message,'error');}};
   const translate=async()=>{if(translatedText){setShowTranslation(v=>!v);return;}setTranslating(true);try{const r=await socialApi.translate(post.text, user?.language||'en');const d=r.data||r.result||r;const value=d.translatedText;if(!value)throw new Error(r.message||'Impossible de traduire cette publication.');setTranslatedText(value);setShowTranslation(true);}catch(e){notify(e.message,'error');}finally{setTranslating(false);}};
   return <article className="post-card card"><div className="post-head"><Avatar user={author} size="md" onClick={()=>openProfile(author)}/><div className="post-author"><button onClick={()=>openProfile(author)}>{fullName(author)} {author.verified&&<span className="verified">✓</span>}</button><small>{usernameLabel(author)} <span>·</span> {dateLabel(post.createdAt)}</small></div><div className="post-menu-wrap"><button className="icon-button" onClick={()=>setMenu(!menu)}><MoreHorizontal size={20}/></button>{menu&&<div className="dropdown"><button onClick={share}><ExternalLink size={15}/> Partager</button>{author.uid===user.uid&&<button className="danger-text" onClick={remove}><Trash2 size={15}/> Supprimer</button>}</div>}</div></div>
@@ -252,20 +262,22 @@ function SearchView({notify,openProfile,openChat}) {
   </section>;
 }
 
-function MessagesView({user,initialChat,clearInitial,notify,openProfile,go}) {
-  const [conversations,setConversations]=useState([]);const [selected,setSelected]=useState(initialChat||null);const [loading,setLoading]=useState(true);const [messages,setMessages]=useState([]);const [draft,setDraft]=useState('');const [image,setImage]=useState(null);const [sending,setSending]=useState(false);const [error,setError]=useState('');const fileRef=useRef(null);const bottomRef=useRef(null);
-  const loadConversations=useCallback(async()=>{try{const r=await socialApi.conversations();setConversations(getArray(r,'conversations'));}catch(e){notify(e.message,'error');}finally{setLoading(false);}},[notify]);
-  useEffect(()=>{loadConversations();},[loadConversations]);useEffect(()=>{if(initialChat){setSelected(initialChat);clearInitial?.();}},[initialChat,clearInitial]);
-  const uid=selected?.uid;
-  const loadMessages=useCallback(async()=>{if(!uid)return;try{const r=await socialApi.messages(uid);setMessages(getArray(r,'messages'));await socialApi.readMessages(uid).catch(()=>{});}catch(e){setError(e.message);}},[uid]);
-  useEffect(()=>{if(!uid)return;setError('');loadMessages();const timer=setInterval(loadMessages,7000);return()=>clearInterval(timer);},[uid,loadMessages]);
-  useEffect(()=>{bottomRef.current?.scrollIntoView({behavior:'smooth'});},[messages]);
-  const send=async()=>{if((!draft.trim()&&!image)||!uid)return;setSending(true);try{await socialApi.sendMessage(uid,draft.trim(),image?.data,image?.mime);setDraft('');setImage(null);await loadMessages();await loadConversations();}catch(e){notify(e.message,'error');}finally{setSending(false);}};
-  const pick=async(e)=>{try{const f=await imageToBase64(e.target.files?.[0],1200,.82);if(f)setImage(f);}catch(err){notify(err.message,'error');}e.target.value='';};
-  return <section className="messages-page"><div className="messages-heading"><div><span className="eyebrow">RESTE CONNECTÉ</span><h1>Messages</h1><p>Discute avec les personnes de ta communauté.</p></div><button className="btn btn-secondary" onClick={()=>notify('Pour démarrer une conversation, recherche une personne et envoie-lui une demande d’amitié.','info')}><UserRoundPlus size={16}/> Nouveau</button></div>
-    <div className="messenger card"><aside className={`conversation-list ${selected?'conversation-list-hidden':''}`}><div className="conversation-title"><b>Conversations</b><button className="icon-button" onClick={loadConversations}><RefreshCw size={16}/></button></div><button className="conversation-ai" onClick={()=>go('ai')}><span><Sparkles size={18}/></span><span><b>Pal AI</b><small>Ton assistant intelligent</small></span><ArrowRight size={15}/></button>{loading?<div className="loading-inline"><div className="spinner"/></div>:conversations.length===0?<div className="conversation-empty">Tes conversations apparaîtront ici.</div>:conversations.map((c,i)=>{const p=c.user||c.otherUser||c.participant||c;return <button key={p.uid||i} className={`conversation-item ${selected?.uid===p.uid?'selected':''}`} onClick={()=>setSelected(p)}><Avatar user={p} size="md"/><span className="conversation-meta"><b>{fullName(p)}</b><small>{c.lastMessage?.text||c.lastMessage||'Ouvrir la conversation'}</small></span>{c.unreadCount>0&&<i className="unread-dot"/>}</button>;})}</aside>
-      <div className={`chat-panel ${!selected?'chat-panel-empty':''}`}>{selected?<><div className="chat-header"><button className="icon-button chat-back" onClick={()=>setSelected(null)}><ArrowLeft/></button><Avatar user={selected} size="sm" onClick={()=>openProfile(selected)}/><div><b>{fullName(selected)}</b><small>{usernameLabel(selected)}</small></div><button className="icon-button" onClick={()=>openProfile(selected)}><UserRound size={18}/></button></div><div className="chat-messages">{error&&<div className="inline-message">{error}</div>}{messages.length===0?<div className="chat-empty">Votre conversation commence ici.</div>:messages.map((m,i)=>{const mine=m.senderUid===user.uid;return <div className={`message-row ${mine?'mine':''}`} key={m.id||i}><div className="message-bubble">{m.imageData&&<img src={imageSource(m.imageData,m.imageMimeType)} alt="Pièce jointe"/>}{m.text&&<p>{m.text}</p>}<small>{dateLabel(m.createdAt)} {mine&&m.readAt&&<CheckCheck size={12}/>}</small></div></div>;})}<div ref={bottomRef}/></div><div className="chat-compose">{image&&<div className="attached-preview"><img src={imageSource(image.data,image.mime)} alt="Aperçu"/><button onClick={()=>setImage(null)}><X size={14}/></button></div>}<div className="chat-compose-row"><button className="icon-button" onClick={()=>fileRef.current?.click()} title="Ajouter une photo"><Camera size={19}/></button><input ref={fileRef} hidden type="file" accept="image/*" onChange={pick}/><input value={draft} onChange={e=>setDraft(e.target.value)} placeholder="Écrire un message…" onKeyDown={e=>e.key==='Enter'&&!e.shiftKey&&(e.preventDefault(),send())}/><button className="send-button" disabled={sending||(!draft.trim()&&!image)} onClick={send}><Send size={18}/></button></div></div></>:<div className="select-chat"><div className="select-chat-icon"><MessageCircle size={28}/></div><h3>Tes messages, au même endroit</h3><p>Sélectionne une conversation pour reprendre le fil.</p></div>}</div>
-    </div></section>;
+function MessagesView({ language }) {
+  const downloadUrl = 'https://pal-chip.vercel.app/api/download';
+  const openAppUrl = `intent://open/#Intent;scheme=pal;package=com.pal.app;S.browser_fallback_url=${encodeURIComponent(downloadUrl)};end`;
+  return <section className="chat-app-gate content-narrow" dir={language === 'ar' ? 'rtl' : 'ltr'}>
+    <div className="chat-gate-card card">
+      <div className="chat-gate-icon"><Smartphone size={34}/></div>
+      <span className="eyebrow">{t('chatEyebrow', language)}</span>
+      <h1>{t('chatTitle', language)}</h1>
+      <p>{t('chatBody', language)}</p>
+      <div className="chat-gate-actions">
+        <a className="btn btn-primary" href={downloadUrl}><Download size={17}/> {t('download', language)}</a>
+        <a className="btn btn-secondary" href={openAppUrl}><Smartphone size={17}/> {t('open', language)}</a>
+      </div>
+      <small>{t('fallback', language)}</small>
+    </div>
+  </section>;
 }
 
 function NotificationsView({notify,openProfile,go}) {
@@ -289,11 +301,11 @@ function PublicProfileView({target,notify,openProfile,openChat,currentUser,go}) 
   const [data,setData]=useState(null);const [loading,setLoading]=useState(true);const [busy,setBusy]=useState(false);
   useEffect(()=>{if(!target?.uid){setLoading(false);return;}let alive=true;(async()=>{setLoading(true);try{const r=await socialApi.profile(target.uid);if(alive)setData(r.profile||r);}catch(e){notify(e.message,'error');}finally{if(alive)setLoading(false);}})();return()=>{alive=false;};},[target?.uid,notify]);
   const p=data?.user||data?.profile||data||target||{};const posts=getArray(data,'posts');const relation=data?.relationship||target?.relationship||'none';
-  const handle=String(p.username||target?.username||(target?.uid===currentUser?.uid?currentUser?.username:'')||'').trim().replace(/^@+/, '');const publicUrl=handle?`${window.location.origin}/Pl.@${encodeURIComponent(handle)}`:'';
+  const handle=String(p.username||target?.username||(target?.uid===currentUser?.uid?currentUser?.username:'')||'').trim().replace(/^@+/, '');const publicUrl=handle?buildProfileUrl(handle):'';
   const action=async()=>{setBusy(true);try{if(relation==='incoming_pending'){await socialApi.acceptFriend(target.uid);notify('Demande acceptée.','success');}else if(relation==='friends'){openChat(target);return;}else{await socialApi.requestFriend(target.uid);notify('Demande envoyée.','success');}setData(x=>({...x,relationship:relation==='incoming_pending'?'friends':'outgoing_pending'}));}catch(e){notify(e.message,'error');}finally{setBusy(false);}};
   if(loading)return <div className="loading-inline"><div className="spinner"/>Chargement du profil…</div>;
   const isSelf=target?.uid===currentUser.uid;
-  return <section className="content-narrow"><button className="back-link" onClick={()=>go('search')}><ArrowLeft size={16}/> Retour</button><div className="profile-cover card"><div className="cover-glow"/><div className="profile-main"><Avatar user={p} size="xxl"/><div className="profile-main-info"><h1>{fullName(p)} {p.verified&&<span className="verified">✓</span>}</h1><span>{usernameLabel(p)}</span><small>Sur Pal depuis sa communauté</small></div>{!isSelf&&<div className="profile-actions">{relation==='friends'?<button className="btn btn-primary" onClick={()=>openChat(target)}><MessageCircle size={16}/> Message</button>:<button className="btn btn-primary" disabled={busy} onClick={action}>{relation==='incoming_pending'?'Accepter':relation==='outgoing_pending'?'Demande envoyée':'Ajouter en ami'}</button>}</div>}</div><div className="profile-stats"><div><b>{posts.length}</b><span>Publications visibles</span></div><div><b>{relation==='friends'?'Ami':'Pal'}</b><span>Connexion</span></div><button className="profile-share" onClick={async()=>{if(!publicUrl){notify('Nom d’utilisateur indisponible.','error');return;}const copied=await copyText(publicUrl);notify(copied?'Lien du profil copié.':'Copie le lien affiché.','info');}}><Copy size={14}/> Copier le lien Pal</button></div></div><div className="profile-posts"><div className="feed-section-title"><b>Publications</b></div>{posts.length?posts.map(post=><PostCard key={post.id} post={post} user={currentUser} notify={notify} openProfile={openProfile} refresh={()=>{}}/>):<EmptyState icon={Activity} title="Aucune publication" text="Les publications de ce profil apparaîtront ici si elles sont accessibles."/>}</div></section>;
+  return <section className="content-narrow"><button className="back-link" onClick={()=>go('search')}><ArrowLeft size={16}/> Retour</button><div className="profile-cover card"><div className="cover-glow"/><div className="profile-main"><Avatar user={p} size="xxl"/><div className="profile-main-info"><h1>{fullName(p)} {p.verified&&<span className="verified">✓</span>}</h1><span>{usernameLabel(p)}</span><small>Sur Pal depuis sa communauté</small></div>{!isSelf&&<div className="profile-actions">{relation==='friends'?<button className="btn btn-primary" onClick={()=>openChat(target)}><MessageCircle size={16}/> Message</button>:<button className="btn btn-primary" disabled={busy} onClick={action}>{relation==='incoming_pending'?'Accepter':relation==='outgoing_pending'?'Demande envoyée':'Ajouter en ami'}</button>}</div>}</div><div className="profile-stats"><div><b>{posts.length}</b><span>Publications visibles</span></div><div><b>{relation==='friends'?'Ami':'Pal'}</b><span>Connexion</span></div><button className="profile-share" onClick={async()=>{if(!publicUrl){notify('This profile has no shareable username.','error');return;}const copied=await copyText(publicUrl);notify(copied?'Profile link copied.':'Copy the link shown.','info');}}><Copy size={14}/> Copier le lien Pal</button></div></div><div className="profile-posts"><div className="feed-section-title"><b>Publications</b></div>{posts.length?posts.map(post=><PostCard key={post.id} post={post} user={currentUser} notify={notify} openProfile={openProfile} refresh={()=>{}}/>):<EmptyState icon={Activity} title="Aucune publication" text="Les publications de ce profil apparaîtront ici si elles sont accessibles."/>}</div></section>;
 }
 
 function SettingsView({section,setSection,profile,setProfile,refreshProfile,notify,logout,go,onAvatarUpdated}) {
