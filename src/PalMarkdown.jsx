@@ -1,3 +1,4 @@
+import { t } from './i18n';
 import React, { useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
@@ -56,7 +57,7 @@ function CodeBlock({ children }) {
       <div className="ai-code-header">
         <span>{language}</span>
         <button type="button" onClick={copyCode}>
-          {copied ? 'Copié !' : 'Copier'}
+          {copied ? t('copied') : t('copy')}
         </button>
       </div>
       <pre>

@@ -1,3 +1,4 @@
+import { t } from './i18n';
 const API_BASE = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '');
 let csrfToken = '';
 
@@ -5,9 +6,9 @@ async function parseResponse(response) {
   const raw = await response.text();
   let data;
   try { data = raw ? JSON.parse(raw) : {}; }
-  catch { data = { message: raw || `Réponse serveur invalide (HTTP ${response.status}).` }; }
+  catch { data = { message: raw || t('err_bad_response') }; }
   if (!response.ok || data.success === false) {
-    const error = new Error(data.message || data.error || `Erreur serveur (HTTP ${response.status}).`);
+    const error = new Error(data.message || data.error || t('err_http', response.status));
     error.status = response.status;
     error.code = data.code;
     error.payload = data;
@@ -19,7 +20,7 @@ async function parseResponse(response) {
 async function fetchCsrf() {
   const response = await fetch(`${API_BASE}/api/auth/csrf`, { method: 'GET', credentials: 'include', headers: { Accept: 'application/json' } });
   const data = await parseResponse(response);
-  if (!data.csrfToken) throw new Error('Le serveur n’a pas fourni de jeton de sécurité CSRF.');
+  if (!data.csrfToken) throw new Error(t('err_csrf_invalid'));
   csrfToken = data.csrfToken;
   return csrfToken;
 }
@@ -34,7 +35,7 @@ export async function api(path, options = {}, retry = true) {
   try {
     response = await fetch(`${API_BASE}${path}`, { ...options, method, headers, credentials: 'include' });
   } catch (error) {
-    throw new Error(`Connexion au serveur Pal impossible. Vérifie ta connexion et la configuration CORS du backend. (${error.message})`);
+    throw new Error(t('err_server'));
   }
   if (response.status === 403 && retry && mutating) {
     let body = {};
@@ -44,6 +45,7 @@ export async function api(path, options = {}, retry = true) {
       return api(path, options, false);
     }
   }
+  if (response.status === 401 && !path.startsWith('/api/auth/')) window.dispatchEvent(new Event('pal:unauthorized'));
   return parseResponse(response);
 }
 
@@ -64,9 +66,6 @@ export const profileApi = {
 
 export const socialApi = {
   feed: (limit = 30) => api(`/api/social/feed?limit=${limit}`),
-  stories: () => api('/api/social/stories'),
-  createStory: (photoData, photoMimeType) => api('/api/social/stories', { method: 'POST', body: JSON.stringify({ photoData, photoMimeType }) }),
-  deleteStory: (id) => api(`/api/social/stories/${encodeURIComponent(id)}`, { method: 'DELETE' }),
   createPost: (text, photoData, photoMimeType) => api('/api/social/posts', { method: 'POST', body: JSON.stringify({ text, ...(photoData ? { photoData, photoMimeType } : {}) }) }),
   deletePost: (id) => api(`/api/social/posts/${encodeURIComponent(id)}`, { method: 'DELETE' }),
   like: (id) => api(`/api/social/posts/${encodeURIComponent(id)}/like`, { method: 'POST', body: '{}' }),
@@ -79,10 +78,6 @@ export const socialApi = {
   requestFriend: (uid) => api(`/api/social/friends/${encodeURIComponent(uid)}/request`, { method: 'POST', body: '{}' }),
   acceptFriend: (uid) => api(`/api/social/friends/${encodeURIComponent(uid)}/accept`, { method: 'POST', body: '{}' }),
   declineFriend: (uid) => api(`/api/social/friends/${encodeURIComponent(uid)}/decline`, { method: 'POST', body: '{}' }),
-  conversations: () => api('/api/social/conversations'),
-  messages: (uid) => api(`/api/social/messages/${encodeURIComponent(uid)}`),
-  readMessages: (uid) => api(`/api/social/messages/${encodeURIComponent(uid)}/read`, { method: 'POST', body: '{}' }),
-  sendMessage: (uid, text, imageData, imageMimeType) => api(`/api/social/messages/${encodeURIComponent(uid)}`, { method: 'POST', body: JSON.stringify({ text, ...(imageData ? { imageData, imageMimeType: imageMimeType || 'image/webp' } : {}) }) }),
   notifications: () => api('/api/social/notifications'),
   readNotification: (id) => api(`/api/social/notifications/${encodeURIComponent(id)}/read`, { method: 'PATCH', body: '{}' }),
   translate: (text, targetLanguage) => api('/api/translation/translate', { method: 'POST', body: JSON.stringify({ text, targetLanguage }) })
@@ -90,7 +85,7 @@ export const socialApi = {
 
 export const assistantApi = {
   history: () => api('/api/assistant/history'),
-  send: (message, language = 'fr', history = []) => api('/api/assistant/chat', { method: 'POST', body: JSON.stringify({ message, history, language }) })
+  send: (message, language = 'en', attachment = null) => api('/api/assistant/chat', { method: 'POST', body: JSON.stringify({ message, history: [], language, ...(attachment ? { attachment } : {}) }) })
 };
 
 export const securityApi = {
@@ -105,18 +100,18 @@ export function imageSource(value, mime = 'image/webp') {
   return `data:${mime};base64,${value.replace(/^data:[^,]+,/, '')}`;
 }
 
-export async function imageToBase64(file, maxSize = 1440, quality = 0.84) {
+export async function imageToBase64(file, maxSize = 1440, quality = 0.84, type = 'image/webp') {
   if (!file) return null;
   const dataUrl = await new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(reader.result);
-    reader.onerror = () => reject(new Error('Impossible de lire cette image.'));
+    reader.onerror = () => reject(new Error(t('err_image_read')));
     reader.readAsDataURL(file);
   });
   const img = await new Promise((resolve, reject) => {
     const image = new Image();
     image.onload = () => resolve(image);
-    image.onerror = () => reject(new Error('Format d’image non reconnu.'));
+    image.onerror = () => reject(new Error(t('err_invalid_image')));
     image.src = dataUrl;
   });
   const scale = Math.min(1, maxSize / Math.max(img.width, img.height));
@@ -124,6 +119,6 @@ export async function imageToBase64(file, maxSize = 1440, quality = 0.84) {
   canvas.width = Math.max(1, Math.round(img.width * scale));
   canvas.height = Math.max(1, Math.round(img.height * scale));
   canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
-  const encoded = canvas.toDataURL('image/webp', quality);
-  return { data: encoded.split(',')[1], mime: 'image/webp' };
+  const encoded = canvas.toDataURL(type, quality);
+  return { data: encoded.split(',')[1], mime: type };
 }
